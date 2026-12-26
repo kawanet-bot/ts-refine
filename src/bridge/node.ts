@@ -188,12 +188,6 @@ export class Node {
         return body != null ? this.wrapChild(body) : undefined
     }
 
-    // Trailing comments after this node, exposed only for their kind.
-    getTrailingCommentRanges(): {getKind(): ts.SyntaxKind}[] {
-        const ranges = ts.getTrailingCommentRanges(this.root.text, this.getEnd())
-        return (ranges ?? []).map((r) => ({getKind: () => r.kind}))
-    }
-
     replaceWithText(text: string): void {
         const full = this.sourceFile.getFullText()
         this.sourceFile.replaceWithText(full.slice(0, this.getStart()) + text + full.slice(this.getEnd()))

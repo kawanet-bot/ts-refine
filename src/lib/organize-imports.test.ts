@@ -32,10 +32,21 @@ describe("applyOrganizeImports semicolon cleanup", () => {
         assert.equal(run("export {} // c\n", REMOVE), "export {} // c\n")
     })
 
-    it("keeps the `;` under a trailing block comment (code may follow on the line)", () => {
-        // A `//` runs to EOL so its `;` is always droppable, but a block comment
-        // can precede same-line code that needs the `;`; leave block cases alone.
-        assert.equal(run("export {} /* c */\n", REMOVE), "export {}; /* c */\n")
+    it("strips the `;` before a block comment that ends the line", () => {
+        assert.equal(run("export {} /* c */\n", REMOVE), "export {} /* c */\n")
+        assert.equal(run("export {} /* c */ // d\n", REMOVE), "export {} /* c */ // d\n")
+        assert.equal(run("export {} /* c\n */\n", REMOVE), "export {} /* c\n */\n")
+        assert.equal(run("export {} /* c */\r\n", {...REMOVE, newLineCharacter: "\r\n"}), "export {} /* c */\r\n")
+    })
+
+    it("strips it inside `declare module` too", () => {
+        const text = 'declare module "m" {\n    export {a} from "a" /* c */\n}\n'
+        assert.equal(run(text, REMOVE), text)
+    })
+
+    it("moves the code after a block comment to its own line", () => {
+        assert.equal(run("export {}; /* c */ void 0\n", REMOVE), "export {} /* c */\nvoid 0\n")
+        assert.equal(run("export {} /* c */; void 0\n", REMOVE), "export {} /* c */\nvoid 0\n")
     })
 
     it("strips the `;` on a comment-trailed import that is still in use", () => {

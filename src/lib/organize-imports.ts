@@ -2,7 +2,7 @@
 // settling, organizeImports, and the semicolon cleanup below always run as a
 // set, so callers invoke this instead of organizeImports directly.
 
-import {SemicolonPreference, SyntaxKind} from "typescript"
+import {getTrailingCommentRanges, SemicolonPreference, SyntaxKind} from "typescript"
 import type {FormatCodeSettings, SourceFile} from "../bridge/bridge.ts"
 import {applyTrailingComma} from "../format/apply-trailing-comma.ts"
 import type {ImportsStyle} from "./format-settings.ts"
@@ -27,14 +27,14 @@ export function applyOrganizeImports(sf: SourceFile, style: ImportsStyle): void 
 
 // organizeImports' printer commits a deferred `;` when a token trails a
 // declaration on the same line, even under semicolons:Remove. Drop that
-// artifact only for a `//` comment, which runs to the line end so nothing can
-// follow; a block comment may precede same-line code that still needs the `;`.
+// artifact when only comments follow; same-line code may still need the `;`.
 function stripCommentDeferredSemicolons(sf: SourceFile, settings: FormatCodeSettings): void {
     if (settings.semicolons !== SemicolonPreference.Remove) return
     for (const stmt of importStatements(sf).map((node) => sf.wrap(node))) {
         const semicolon = stmt.getLastChild()
         if (!semicolon || semicolon.getKind() !== SyntaxKind.SemicolonToken) continue
-        const trailedByLineComment = semicolon.getTrailingCommentRanges().some((range) => range.getKind() === SyntaxKind.SingleLineCommentTrivia)
-        if (trailedByLineComment) semicolon.replaceWithText("")
+        const text = sf.getFullText()
+        const lastComment = getTrailingCommentRanges(text, semicolon.getEnd())?.at(-1)
+        if (lastComment && /^[ \t]*(\r?\n|$)/.test(text.slice(lastComment.end))) semicolon.replaceWithText("")
     }
 }
