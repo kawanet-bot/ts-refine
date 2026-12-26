@@ -96,6 +96,45 @@ describe("refineImports", () => {
     })
 })
 
+describe("refineImports inside `declare module`", () => {
+    it("leaves a re-export that follows the conventions alone", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.d.ts", 'declare module "a" {\n    export {x} from "b"\n}\n')
+        project.createSourceFile("b.d.ts", 'declare module "b" {\n    export {default} from "c"\n}\n')
+        project.createSourceFile("c.d.ts", 'declare module "c" {\n    export * from "d"\n}\n')
+        const {touched} = await refineImports({project, log, dryRun: true, paths: []})
+        assert.deepEqual(touched, [])
+    })
+
+    it("sorts imports in the tight style of the file", async () => {
+        const project = initInMemoryProject()
+        const sf = project.createSourceFile("a.d.ts", 'declare module "a" {\n    import {z} from "z"\n    import {y} from "y"\n    export const v: typeof z & typeof y\n}\n')
+        await refineImports({project, log, dryRun: true, paths: []})
+        assert.equal(sf.getFullText(), 'declare module "a" {\n    import {y} from "y"\n    import {z} from "z"\n    export const v: typeof z & typeof y\n}\n')
+    })
+
+    it("sorts exports in the spaced style of the file", async () => {
+        const project = initInMemoryProject()
+        const sf = project.createSourceFile("a.d.ts", 'declare module "a" {\n    export { z } from "z";\n    export { y } from "y";\n}\n')
+        await refineImports({project, log, dryRun: true, paths: []})
+        assert.equal(sf.getFullText(), 'declare module "a" {\n    export { y } from "y";\n    export { z } from "z";\n}\n')
+    })
+
+    it("keeps a multi-line list and its trailing comma", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.d.ts", 'declare module "a" {\n    export {\n        x,\n        y,\n    } from "b"\n}\n')
+        const {touched} = await refineImports({project, log, dryRun: true, paths: []})
+        assert.deepEqual(touched, [])
+    })
+
+    it("adds no `;` before a line comment", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.d.ts", 'declare module "a" {\n    export {x} from "b" // c\n}\n')
+        const {touched} = await refineImports({project, log, dryRun: true, paths: []})
+        assert.deepEqual(touched, [])
+    })
+})
+
 describe("refineImports (dry-run, sample/basic)", () => {
     it("alphabetises imports in-memory without touching disk", async () => {
         const project = initTestProject(SAMPLE_TSCONFIG)

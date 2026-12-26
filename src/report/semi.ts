@@ -7,6 +7,7 @@ import type {TSR} from "ts-refine"
 import type {Node as TsNode} from "typescript"
 import {getTsRefineFormat} from "../common/emit/emit-ts-refine.ts"
 import {logging} from "../common/logging.ts"
+import {importStatements} from "../lib/import-statements.ts"
 import {displayPath} from "../lib/source-files.ts"
 import type {ReportRunOpts} from "./report-run-opts.ts"
 import {SEMI_ELIGIBLE_STATEMENT_KINDS, TYPE_MEMBER_KINDS} from "./statement-kinds.ts"
@@ -32,8 +33,7 @@ export async function runReportSemi({sourceFiles, log, importsOnly}: ReportRunOp
         // importsOnly: only the import/export statements are rewritten, so weigh
         // just their trailing `;` (the statements themselves, not descendants).
         if (importsOnly) {
-            for (const d of sf.getImportDeclarations()) consider(d.compilerNode, fullText, counts)
-            for (const d of sf.getExportDeclarations()) consider(d.compilerNode, fullText, counts)
+            for (const d of importStatements(sf)) consider(d, fullText, counts)
         } else {
             const visit = (node: TsNode): void => {
                 consider(node, fullText, counts)

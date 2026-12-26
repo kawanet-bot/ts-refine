@@ -4,9 +4,9 @@
 
 import {SemicolonPreference, SyntaxKind} from "typescript"
 import type {FormatCodeSettings, SourceFile} from "../bridge/bridge.ts"
-import {Node} from "../bridge/bridge.ts"
 import {applyTrailingComma} from "../format/apply-trailing-comma.ts"
 import type {ImportsStyle} from "./format-settings.ts"
+import {importStatements} from "./import-statements.ts"
 import {applyTypeOnlyFixes} from "./type-only-fixes.ts"
 
 export function applyOrganizeImports(sf: SourceFile, style: ImportsStyle): void {
@@ -31,8 +31,7 @@ export function applyOrganizeImports(sf: SourceFile, style: ImportsStyle): void 
 // follow; a block comment may precede same-line code that still needs the `;`.
 function stripCommentDeferredSemicolons(sf: SourceFile, settings: FormatCodeSettings): void {
     if (settings.semicolons !== SemicolonPreference.Remove) return
-    for (const stmt of sf.getStatements()) {
-        if (!Node.isImportDeclaration(stmt) && !Node.isExportDeclaration(stmt)) continue
+    for (const stmt of importStatements(sf).map((node) => sf.wrap(node))) {
         const semicolon = stmt.getLastChild()
         if (!semicolon || semicolon.getKind() !== SyntaxKind.SemicolonToken) continue
         const trailedByLineComment = semicolon.getTrailingCommentRanges().some((range) => range.getKind() === SyntaxKind.SingleLineCommentTrivia)

@@ -234,6 +234,13 @@ describe("refineRename", () => {
         await assert.rejects(refineRename({project, log, from: "Shape.height", to: "Shape.h", dryRun: true}), /no in-project identifier/)
     })
 
+    it("keeps the style inside `declare module` of an edited file", async () => {
+        const project = newProject()
+        const a = project.createSourceFile("/src/a.ts", 'export const x = 1\ndeclare module "m" {\n    export {y} from "n"\n}\n')
+        await refineRename({project, log, from: "x", to: "z", dryRun: true})
+        assert.equal(a.getFullText(), 'export const z = 1\ndeclare module "m" {\n    export {y} from "n"\n}\n')
+    })
+
     it("organizes each edited file in its own surveyed style", async () => {
         const project = newProject()
         project.createSourceFile("/libs.ts", "export function funcA() { return 1 }\n")

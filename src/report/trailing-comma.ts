@@ -13,6 +13,7 @@ import type {Node as TsNode} from "typescript"
 import {getTsRefineFormat} from "../common/emit/emit-ts-refine.ts"
 import {logging} from "../common/logging.ts"
 import {isDynamicImport, isSpreadOrRest, listOf} from "../lib/comma-lists.ts"
+import {importStatements} from "../lib/import-statements.ts"
 import {displayPath} from "../lib/source-files.ts"
 import {hasLineBreakBetween} from "../lib/text-ranges.ts"
 import {pickRecommendByFiles} from "./pick-recommend.ts"
@@ -66,8 +67,7 @@ export async function runReportTrailingComma({sourceFiles, log, importsOnly}: Re
         // statements, so the named-binding lists inside them are the only
         // trailing commas it can touch.
         if (importsOnly) {
-            for (const d of sf.getImportDeclarations()) visit(d.compilerNode)
-            for (const d of sf.getExportDeclarations()) visit(d.compilerNode)
+            for (const d of importStatements(sf)) visit(d)
         } else {
             visit(sf.compilerNode)
         }
