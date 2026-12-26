@@ -56,6 +56,30 @@ describe("refineImports", () => {
         assert.match(y.getFullText(), /const {3}_ = a\+b\n/)
     })
 
+    it("follows the project's brace spacing where the file shows none", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.ts", "export const a = {x: 1}\n")
+        const sf = project.createSourceFile("b.ts", 'export {\n    y, x} from "m"\n')
+        await refineImports({project, log, dryRun: true, paths: []})
+        assert.equal(sf.getFullText(), 'export {x, y} from "m"\n')
+    })
+
+    it("follows the project's semicolons where the file is evenly split", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.ts", "export const a = {x: 1}\n")
+        const sf = project.createSourceFile("b.ts", 'export {y} from "y";\nexport {x} from "x"\n')
+        await refineImports({project, log, dryRun: true, paths: []})
+        assert.equal(sf.getFullText(), 'export {x} from "x"\nexport {y} from "y"\n')
+    })
+
+    it("reads the project's style even when `paths` narrows the files", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("/a.ts", "export const a = {x: 1}\n")
+        const sf = project.createSourceFile("/b.ts", 'export {\n    y, x} from "m"\n')
+        await refineImports({project, log, dryRun: true, paths: ["/b.ts"]})
+        assert.equal(sf.getFullText(), 'export {x, y} from "m"\n')
+    })
+
     it("reasserts a dropped trailing comma on a multi-line local export, leaving the body alone", async () => {
         const project = initInMemoryProject()
 

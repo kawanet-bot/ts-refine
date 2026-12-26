@@ -7,7 +7,7 @@ import fs from "node:fs/promises"
 import type * as declared from "ts-refine"
 import {resolveProject} from "../common/init-project.ts"
 import {logging} from "../common/logging.ts"
-import {formatSettingsForFile} from "../lib/format-settings.ts"
+import {formatSettingsForFile, surveyProjectStyle} from "../lib/format-settings.ts"
 import {applyOrganizeImports} from "../lib/organize-imports.ts"
 import {selectSourceFiles} from "../lib/source-files.ts"
 
@@ -16,6 +16,7 @@ export const refineImports: typeof declared.refineImports = async (opts) => {
     const project = resolveProject(opts)
 
     const sourceFiles = selectSourceFiles(project, {paths})
+    const fallback = await surveyProjectStyle(project)
 
     // Absolute paths of the files whose import block changed; returned so a
     // caller can summarize a dry-run without re-reading the files.
@@ -29,7 +30,7 @@ export const refineImports: typeof declared.refineImports = async (opts) => {
 
         // Survey this file alone (imports-only) so it organizes in its own
         // existing style and the project's formatting barely shifts.
-        const style = await formatSettingsForFile(sf)
+        const style = await formatSettingsForFile(sf, fallback)
         applyOrganizeImports(sf, style)
 
         const after = sf.getFullText()

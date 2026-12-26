@@ -241,6 +241,14 @@ describe("refineRename", () => {
         assert.equal(a.getFullText(), 'export const z = 1\ndeclare module "m" {\n    export {y} from "n"\n}\n')
     })
 
+    it("follows the project's brace spacing where the edited file shows none", async () => {
+        const project = newProject()
+        project.createSourceFile("/src/b.ts", "export const b = {a: 1}\n")
+        const a = project.createSourceFile("/src/a.ts", 'export const x = 1\nexport {\n    z, y} from "m"\n')
+        await refineRename({project, log, from: "x", to: "w", dryRun: true})
+        assert.equal(a.getFullText(), 'export const w = 1\nexport {y, z} from "m"\n')
+    })
+
     it("organizes each edited file in its own surveyed style", async () => {
         const project = newProject()
         project.createSourceFile("/libs.ts", "export function funcA() { return 1 }\n")

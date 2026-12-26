@@ -4,14 +4,15 @@
 // SourceFile (not path) so a later move() that repaths the node still resolves.
 // An unsurveyed file yields undefined, which the caller reads as "leave alone".
 
-import type {SourceFile} from "../bridge/bridge.ts"
-import {type ImportsStyle, formatSettingsForFile} from "./format-settings.ts"
+import type {Project, SourceFile} from "../bridge/bridge.ts"
+import {type ImportsStyle, formatSettingsForFile, surveyProjectStyle} from "./format-settings.ts"
 
-export async function surveyImportStyles(files: Iterable<SourceFile>): Promise<(sf: SourceFile) => ImportsStyle | undefined> {
+export async function surveyImportStyles(project: Project, files: Iterable<SourceFile>): Promise<(sf: SourceFile) => ImportsStyle | undefined> {
+    const fallback = await surveyProjectStyle(project)
     const byFile = new Map<SourceFile, ImportsStyle>()
     for (const sf of files) {
         if (byFile.has(sf)) continue // a repeated file is surveyed once
-        byFile.set(sf, await formatSettingsForFile(sf))
+        byFile.set(sf, await formatSettingsForFile(sf, fallback))
     }
     return (sf) => byFile.get(sf)
 }

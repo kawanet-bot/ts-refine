@@ -65,7 +65,7 @@ export const refineMove: typeof declared.refineMove = async (opts) => {
     // (a moved file is surveyed at its original path, before relocation repaths
     // it). Deduped; `styleOf` is keyed by SourceFile so it survives move().
     const targetFiles = new Set(records.map((r) => r.node.getSourceFile()))
-    const styleOf = await surveyImportStyles(targetFiles)
+    const styleOf = await surveyImportStyles(project, targetFiles)
 
     // Apply each move in turn. sf.move() keeps cross-file references in sync
     // — including the moved file's own outgoing relative paths.

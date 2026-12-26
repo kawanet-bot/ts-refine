@@ -255,6 +255,14 @@ describe("refineMove (in-memory, dry-run)", () => {
         assert.equal(b.getFullText(), 'declare module "m" {\n    export {x} from "n"\n}\nconst _ = import("./sub/a.ts")\n')
     })
 
+    it("follows the project's brace spacing where the changed file shows none", async () => {
+        const project = newProject()
+        project.createSourceFile("/src/a.ts", "export const x = {a: 1}\n")
+        const b = project.createSourceFile("/src/b.ts", 'export {\n    z, y} from "m"\nconst _ = import("./a.ts")\n')
+        await refineMove({project, log, sources: ["/src/a.ts"], dest: "/src/sub/", dryRun: true})
+        assert.equal(b.getFullText(), 'export {y, z} from "m"\nconst _ = import("./sub/a.ts")\n')
+    })
+
     it("never reformats a file that does not import the moved file", async () => {
         const project = newProject()
         project.createSourceFile("/src/a.ts", "export const x = 1\n")
