@@ -52,7 +52,7 @@ export const refineRename: typeof declared.refineRename = async (opts) => {
 
     // Sample each file's organize style before the rename edits anything, so it
     // reflects the file's pristine state — mirrors move's pre-edit sampling.
-    const styleOf = await surveyImportStyles(targetFiles)
+    const styleOf = await surveyImportStyles(project, targetFiles)
 
     node.rename(toT.name)
 

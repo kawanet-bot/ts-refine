@@ -167,6 +167,7 @@ export declare namespace TSR {
     // merge, drop unused, settle type-only markers) without reformatting the
     // surrounding text. Each file is surveyed on its own (import/export tallies)
     // and organized in that style, so the project's existing style barely shifts.
+    // Where a file does not show its own style, it follows the project's.
     interface ImportsOpts extends CommonOpts {
         paths?: string[]
         dryRun?: boolean

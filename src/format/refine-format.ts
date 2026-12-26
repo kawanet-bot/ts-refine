@@ -46,6 +46,9 @@ export const refineFormat: typeof declared.refineFormat = async (opts) => {
         sf.forgetDescendants()
         sf.formatText(settings)
 
+        // The LS indents a line break it inserts only on the next pass.
+        if (sf.getFullText() !== before) sf.formatText(settings)
+
         // formatText's semicolons diverge from Prettier on two narrow points,
         // mutually exclusive by semi value; correct whichever applies first.
         // `off`: restore the `;(` ASI guard the LS re-spaced to `; (`.

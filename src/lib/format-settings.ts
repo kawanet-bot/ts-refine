@@ -1,9 +1,10 @@
 import type {TSR} from "ts-refine"
 import {SemicolonPreference} from "typescript"
-import type {FormatCodeSettings, SourceFile} from "../bridge/bridge.ts"
+import type {FormatCodeSettings, Project, SourceFile} from "../bridge/bridge.ts"
 import {reportToFormatStyle} from "../common/format-style.ts"
 import {importReportNames} from "../common/report-names.ts"
 import {runReports} from "../report/refine-report.ts"
+import {inProjectSourceFiles} from "./source-files.ts"
 
 // Per-file import style: the LS settings organizeImports consumes, plus the
 // trailing-comma axis it can't express (a self-pass reasserts it afterward).
@@ -12,13 +13,20 @@ export interface ImportsStyle {
     trailingComma?: "on" | "off"
 }
 
+// The project's style on the axes the import survey reads, for a file that is silent on some.
+export const surveyProjectStyle = async (project: Project): Promise<TSR.FormatStyle> => {
+    const log = {write: (): void => undefined}
+    const report = await runReports({sourceFiles: inProjectSourceFiles(project), log}, importReportNames)
+    return reportToFormatStyle(report)
+}
+
 // Survey a single file's import/export statements and convert the recommended
 // style to the language service's format settings. The write commands call this per file so each
-// keeps its own existing conventions.
-export const formatSettingsForFile = async (sf: SourceFile): Promise<ImportsStyle> => {
+// keeps its own existing conventions; `fallback` fills the axes the file does not show.
+export const formatSettingsForFile = async (sf: SourceFile, fallback?: TSR.FormatStyle): Promise<ImportsStyle> => {
     const log = {write: (): void => undefined}
     const report = await runReports({sourceFiles: [sf], importsOnly: true, log}, importReportNames)
-    const style = reportToFormatStyle(report)
+    const style = {...fallback, ...reportToFormatStyle(report)}
     return {settings: formatStyleToSettings(style), trailingComma: style.trailingComma}
 }
 

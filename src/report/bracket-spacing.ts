@@ -10,6 +10,7 @@ import type {Node as TsNode} from "typescript"
 import {SyntaxKind} from "typescript"
 import {getTsRefineFormat} from "../common/emit/emit-ts-refine.ts"
 import {logging} from "../common/logging.ts"
+import {importStatements} from "../lib/import-statements.ts"
 import {displayPath} from "../lib/source-files.ts"
 import {pickRecommendByFiles} from "./pick-recommend.ts"
 import type {ReportRunOpts} from "./report-run-opts.ts"
@@ -42,8 +43,7 @@ export async function runReportBracketSpacing({sourceFiles, log, importsOnly}: R
         // organizeImports, so count the braces inside them (named bindings +
         // import attributes), not the whole file.
         if (importsOnly) {
-            for (const d of sf.getImportDeclarations()) visit(d.compilerNode)
-            for (const d of sf.getExportDeclarations()) visit(d.compilerNode)
+            for (const d of importStatements(sf)) visit(d)
         } else {
             visit(sf.compilerNode)
         }

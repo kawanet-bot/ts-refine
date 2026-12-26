@@ -56,6 +56,30 @@ describe("refineImports", () => {
         assert.match(y.getFullText(), /const {3}_ = a\+b\n/)
     })
 
+    it("follows the project's brace spacing where the file shows none", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.ts", "export const a = {x: 1}\n")
+        const sf = project.createSourceFile("b.ts", 'export {\n    y, x} from "m"\n')
+        await refineImports({project, log, dryRun: true, paths: []})
+        assert.equal(sf.getFullText(), 'export {x, y} from "m"\n')
+    })
+
+    it("follows the project's semicolons where the file is evenly split", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.ts", "export const a = {x: 1}\n")
+        const sf = project.createSourceFile("b.ts", 'export {y} from "y";\nexport {x} from "x"\n')
+        await refineImports({project, log, dryRun: true, paths: []})
+        assert.equal(sf.getFullText(), 'export {x} from "x"\nexport {y} from "y"\n')
+    })
+
+    it("reads the project's style even when `paths` narrows the files", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("/a.ts", "export const a = {x: 1}\n")
+        const sf = project.createSourceFile("/b.ts", 'export {\n    y, x} from "m"\n')
+        await refineImports({project, log, dryRun: true, paths: ["/b.ts"]})
+        assert.equal(sf.getFullText(), 'export {x, y} from "m"\n')
+    })
+
     it("reasserts a dropped trailing comma on a multi-line local export, leaving the body alone", async () => {
         const project = initInMemoryProject()
 
@@ -93,6 +117,45 @@ describe("refineImports", () => {
         // The same pass over the now-organized in-memory state changes nothing.
         const again = await refineImports({project, log, dryRun: true, paths: []})
         assert.deepEqual(again.touched, [])
+    })
+})
+
+describe("refineImports inside `declare module`", () => {
+    it("leaves a re-export that follows the conventions alone", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.d.ts", 'declare module "a" {\n    export {x} from "b"\n}\n')
+        project.createSourceFile("b.d.ts", 'declare module "b" {\n    export {default} from "c"\n}\n')
+        project.createSourceFile("c.d.ts", 'declare module "c" {\n    export * from "d"\n}\n')
+        const {touched} = await refineImports({project, log, dryRun: true, paths: []})
+        assert.deepEqual(touched, [])
+    })
+
+    it("sorts imports in the tight style of the file", async () => {
+        const project = initInMemoryProject()
+        const sf = project.createSourceFile("a.d.ts", 'declare module "a" {\n    import {z} from "z"\n    import {y} from "y"\n    export const v: typeof z & typeof y\n}\n')
+        await refineImports({project, log, dryRun: true, paths: []})
+        assert.equal(sf.getFullText(), 'declare module "a" {\n    import {y} from "y"\n    import {z} from "z"\n    export const v: typeof z & typeof y\n}\n')
+    })
+
+    it("sorts exports in the spaced style of the file", async () => {
+        const project = initInMemoryProject()
+        const sf = project.createSourceFile("a.d.ts", 'declare module "a" {\n    export { z } from "z";\n    export { y } from "y";\n}\n')
+        await refineImports({project, log, dryRun: true, paths: []})
+        assert.equal(sf.getFullText(), 'declare module "a" {\n    export { y } from "y";\n    export { z } from "z";\n}\n')
+    })
+
+    it("keeps a multi-line list and its trailing comma", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.d.ts", 'declare module "a" {\n    export {\n        x,\n        y,\n    } from "b"\n}\n')
+        const {touched} = await refineImports({project, log, dryRun: true, paths: []})
+        assert.deepEqual(touched, [])
+    })
+
+    it("adds no `;` before a line comment", async () => {
+        const project = initInMemoryProject()
+        project.createSourceFile("a.d.ts", 'declare module "a" {\n    export {x} from "b" // c\n}\n')
+        const {touched} = await refineImports({project, log, dryRun: true, paths: []})
+        assert.deepEqual(touched, [])
     })
 })
 

@@ -183,7 +183,8 @@ npx ts-refine rename --from nsA.typeB.propC --to nsA.typeB.propD
 `imports` organizes each file's import and export declarations without
 reformatting the surrounding code. Each file is sorted by its own surveyed
 style, so a project with mixed formatting keeps each file's conventions and
-shifts the least — use `format` to unify the surrounding style instead.
+shifts the least — use `format` to unify the surrounding style instead. Where a
+file does not show its own style, it follows the project's.
 
 ```sh
 # organize imports across every file
