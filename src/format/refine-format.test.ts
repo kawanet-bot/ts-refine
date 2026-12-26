@@ -17,6 +17,15 @@ describe("refineFormat", () => {
         assert.match(sf.getFullText(), /\n {4}return 1\n/)
     })
 
+    it("settles a half-wrapped list in one run", async () => {
+        const project = initInMemoryProject()
+        const a = project.createSourceFile("a.ts", "const a = {x: 1,\n    y: 2}\n")
+        const b = project.createSourceFile("b.ts", 'export {x,\n    y} from "m"\n')
+        await refineFormat({project, log, dryRun: true, paths: [], style: {indent: 4, semi: "off", bracketSpacing: "off"}})
+        assert.equal(a.getFullText(), "const a = {\n    x: 1,\n    y: 2\n}\n")
+        assert.equal(b.getFullText(), 'export {\n    x,\n    y\n} from "m"\n')
+    })
+
     it("normalizes anonymous function and generator parens to functionKeywordSpacing", async () => {
         // functionKeywordSpacing governs the space after `function`/`function*` for
         // anonymous functions; named ones and methods fall under functionParenSpacing.
