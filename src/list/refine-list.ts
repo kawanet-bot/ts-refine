@@ -18,7 +18,12 @@ import {displayPath, selectSourceFiles} from "../lib/source-files.ts"
 export const refineList: typeof declared.refineList = async (opts) => {
     const {paths = [], filters, log} = opts
     const project = resolveProject(opts)
-    const sourceFiles = selectSourceFiles(project, {paths})
+    const allFiles = selectSourceFiles(project, {paths})
+
+    // A file glob scopes the listing, not the lookup of the target.
+    const refFiles = filters?.ref != null ? referencedFiles(project, filters.ref) : null
+    // Counting usages is slow, so skip the files that `ref` drops.
+    const sourceFiles = refFiles ? allFiles.filter((sf) => refFiles.has(displayPath(sf.getFilePath()))) : allFiles
 
     const entries: TSR.ListEntry[] = []
     for (const sf of sourceFiles) {
@@ -53,17 +58,11 @@ export const refineList: typeof declared.refineList = async (opts) => {
 
     entries.sort((a, b) => a.file.localeCompare(b.file))
 
-    let result = filters ? entries.filter((e) => keepEntry(e, filters)) : entries
-    if (filters?.ref != null) {
-        // Resolve the target project-wide (a file glob scopes the listing, not
-        // the lookup) and keep only listed files that reference it.
-        const refFiles = referencedFiles(project, filters.ref)
-        result = result.filter((e) => refFiles.has(e.file))
-    }
+    const result = filters ? entries.filter((e) => keepEntry(e, filters)) : entries
 
     // Emitted before the table: report what matched against the total scanned,
     // so a filtered run does not look like it mislabelled the whole project.
-    logging(log, `list: ${result.length} files found / ${entries.length} files total`)
+    logging(log, `list: ${result.length} files found / ${allFiles.length} files total`)
     return result
 }
 

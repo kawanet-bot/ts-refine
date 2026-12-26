@@ -120,6 +120,11 @@ describe("refineList progress log (sample/basic)", () => {
         // --no-importers keeps only index.ts and unused.ts of the 4.
         assert.equal(await logLine({noImporters: true}), "list: 2 files found / 4 files total")
     })
+
+    it("keeps the project-wide total when --ref narrows the files", async () => {
+        // usedFn is referenced only by used.ts and index.ts.
+        assert.equal(await logLine({ref: "usedFn"}), "list: 2 files found / 4 files total")
+    })
 })
 
 const BUNDLER = {
